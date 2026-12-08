@@ -1,6 +1,5 @@
-import type { Diagram, DiagramItem } from "./diagram.ts";
+import type { Diagram, DiagramItem, Point } from "./diagram.ts";
 import type { StarPoint } from "./github.ts";
-import type { Point } from "./rough.ts";
 
 export interface ChartBox {
 	width: number;
@@ -48,7 +47,7 @@ export function monthTicks(startMs: number, endMs: number, maxTicks = 5) {
 
 export function starChartDiagram(
 	history: StarPoint[],
-	title: string,
+	axisLabel: string,
 	box: ChartBox = DEFAULT_BOX,
 ): Diagram | null {
 	if (history.length < 2) {
@@ -81,14 +80,15 @@ export function starChartDiagram(
 					[box.left + plotW, y(value)],
 				],
 				type: "line",
+				weight: 0.6,
 			},
 			{
 				anchor: "end",
-				kind: "mono",
+				kind: "small",
 				text: formatTick(value),
 				type: "text",
 				x: box.left - 6,
-				y: y(value) + 4,
+				y: y(value) + 3.5,
 			},
 		);
 	}
@@ -96,7 +96,7 @@ export function starChartDiagram(
 	for (const tick of monthTicks(start, end)) {
 		items.push({
 			anchor: "middle",
-			kind: "mono",
+			kind: "small",
 			text: tick.label,
 			type: "text",
 			x: x(tick.time),
@@ -106,16 +106,15 @@ export function starChartDiagram(
 
 	const line = history.map((point, index): Point => [x(times[index]!), y(point.stars)]);
 	items.push(
-		{ accent: true, points: line, role: "series", step: 1, type: "line" },
-		{ accent: true, cx: line.at(-1)![0], cy: line.at(-1)![1], r: 2.6, role: "series", step: 1, type: "dot" },
-		{ kind: "hand", text: title, type: "text", x: box.left + 8, y: box.top - 8 },
+		{ accent: true, points: line, type: "line", weight: 1.6 },
+		{ accent: true, cx: line.at(-1)![0], cy: line.at(-1)![1], r: 2.6, type: "dot" },
+		{ kind: "small", text: axisLabel, type: "text", x: box.left + 8, y: box.top - 8 },
 	);
 
 	return {
-		description: `Hand-drawn chart of GitHub stars over time, rising to ${maxStars}.`,
+		description: `Line chart of GitHub stars over time, rising to ${maxStars}.`,
 		height: box.height,
 		items,
-		roughness: 0.7,
 		width: box.width,
 	};
 }

@@ -1,11 +1,7 @@
 order: 2
 title: Pingora Panel
-crayon: blue
 section: Rust / Networks / Reliability
 icon: lucide:network
-doodle: gateway
-paper: drafting
-revision: B
 availability: public
 github: eltavine/pingora-panel
 sketch: pingora-panel

@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("unknown pages get the torn-out 404", async ({ page }) => {
+test("unknown pages get a title block that leads back to the paper", async ({ page }) => {
 	const response = await page.goto("/definitely-not-a-page");
 	expect(response?.status()).toBe(404);
-	await expect(page.locator("#missing-title")).toContainText("torn out");
+	await expect(page.locator("#missing-title")).toHaveText("Page Not Found");
+	await page.getByRole("link", { name: "Return to the first page" }).click();
+	await expect(page.locator("#projects-title")).toBeAttached();
 });
 
 test("build-time artifacts are served", async ({ request }) => {
@@ -15,11 +17,13 @@ test("build-time artifacts are served", async ({ request }) => {
 
 	const og = await request.get("/og.png");
 	expect(og.headers()["content-type"]).toContain("image/png");
-	expect((await og.body()).byteLength).toBeGreaterThan(20_000);
+	const image = await og.body();
+	expect(image.byteLength).toBeGreaterThan(20_000);
+	// PNG width and height sit right after the signature and the IHDR chunk header.
+	expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
 
 	const touchIcon = await request.get("/apple-touch-icon.png");
 	expect(touchIcon.headers()["content-type"]).toContain("image/png");
-	// PNG width sits right after the signature and the IHDR chunk header.
 	expect((await touchIcon.body()).readUInt32BE(16)).toBe(180);
 });
 
@@ -29,19 +33,26 @@ test.describe("print", () => {
 			browserName !== "chromium" || Boolean(isMobile) || (viewport?.width ?? 0) < 1080,
 		"one PDF run is enough, and only Chromium prints to PDF",
 	);
-	test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-	test("prints as a single-page spec sheet", async ({ page }) => {
+	test("prints as a two-column paper without the screen controls", async ({ page }) => {
 		await page.route(/api\.github\.com/, (route) => route.abort());
 		await page.goto("/", { waitUntil: "networkidle" });
 		await page.emulateMedia({ media: "print" });
-		// The message side prints even if the postcard was still picture side up on screen.
-		await page.locator("[data-postcard]").evaluate((scene) => {
-			scene.dataset.face = "front";
-		});
-		await expect(page.locator('[data-postcard-face="back"]')).toHaveCSS("opacity", "1");
+		await expect(page.locator(".columns").first()).toHaveCSS("column-count", "2");
+		for (const control of [".running-nav", "[data-theme-toggle]", ".back-to-top"]) {
+			await expect(page.locator(control)).toBeHidden();
+		}
+		// The address was never revealed, so its row stays off the paper; once revealed, it prints.
+		const emailRow = page.locator(".contact-table tbody tr").first();
+		await expect(emailRow).toBeHidden();
+		await page.emulateMedia({ media: "screen" });
+		await page.locator("[data-email-reveal]").click();
+		await page.emulateMedia({ media: "print" });
+		await expect(emailRow.locator('a[href^="mailto:"]')).toBeVisible();
 		const pdf = await page.pdf({ format: "A4", printBackground: true });
 		const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
-		expect(pages.length).toBe(1);
+		// Figures never split across pages, so the count moves with the content; a runaway layout would blow past this.
+		expect(pages.length).toBeGreaterThan(1);
+		expect(pages.length).toBeLessThanOrEqual(8);
 	});
 });

@@ -1,6 +1,6 @@
 # Eltavine Personal Page
 
-An Astro single-page site designed as an engineer's hand-drawn notebook: editorial type, monospace readouts, and fine grid lines, warmed up by crayon marks, stamps, tape, a postcard, and sketches that actually run. Every section is static HTML; JavaScript only layers interaction and motion on top.
+An Astro single-page site typeset as a two-column technical paper in the IEEE manner: running head, title block, abstract and index terms, numbered sections, tables with captions above and figures with captions below, footnotes, and a reference list. One serif face, black on white (reversed in the dark theme), one blue for links, no motion. Every section is static HTML; JavaScript only adds the theme toggle, the email reveal, the fingerprint copy button, and an optional refresh of the star counts.
 
 ## Commands
 
@@ -28,49 +28,55 @@ src/
   content/loaders/       Custom content loader that pulls GitHub stats (Octokit) with a snapshot fallback
   config/site.ts         Typed singletons: profile, contact, navigation, section copy, footer
   lib/                   Pure, framework-free, unit-tested logic (no DOM, no Astro)
-    rough.ts             The only module that imports roughjs
-    diagram.ts           One renderer for every drawing: sketches, wireframes, doodles, charts, seals
-    marks.ts             Crayon marks (underline, circle, highlight, strike, caret, …)
+    diagram.ts           One geometric renderer for every drawing: block diagrams, interface sketches, charts
+    star-chart.ts        Star history as a Diagram (axes, ticks, one accent line)
     randomart.ts         OpenSSH's drunken-bishop walk (tested against an OpenSSH vector)
     github.ts            Stats + star-history sampling, snapshot merge
-    star-chart.ts, seal.ts, ascii-card.ts, format.ts, hand-notes.ts, events.ts
-  ui/                    Design-system primitives: CrayonMark, Diagram, Marked, SectionHead, Stamp, Tape, Icon, …
-  features/<name>/       One folder per feature: Component.astro + feature.css + *.element.ts + motion.ts
-  motion/                gsap.ts (the only GSAP import) and the runtime that loads feature motion on demand
-  styles/                tokens, base, paper surfaces, motion overrides; cascade order set once in Layout
+    ascii-card.ts, format.ts, events.ts
+  ui/                    Paper primitives: SectionHead (numbered heading), Diagram (inline SVG), ui.css
+  features/<name>/       One folder per part of the paper: Component.astro + feature.css + *.element.ts
+  styles/                tokens and base; cascade order set once in Layout
   pages/                 index, 404, and build-time artifacts: og.png, apple-touch-icon.png, card.txt
 functions/index.ts       Cloudflare Pages Function: `curl eltavine.com` gets the ASCII postcard
 tests/unit, tests/e2e    Vitest and Playwright
 ```
 
+How the paper numbers itself:
+
+- **Sections** take their roman numeral from the order of `navigation` in `src/config/site.ts`; reorder the list and the headings follow.
+- **Projects** are the subsections of the first section. `src/features/projects/catalog.ts` gives each one its letter (`I-A`), figure number, and, when it has a public repository, its number in the reference list. Table I, the stack table's superscript letters, the About cross-references, and the references all read from that one catalog.
+- **Figures** have a panel (a), the project's block diagram, and a panel (b): the star history when a repository has enough of one, otherwise the project's interface sketch (`src/features/projects/figures.ts`).
+- **References** follow the IEEE form for software kept online: the year comes from the repository's last push and the access date from when its stats were read.
+- **Cross-references** (`Table I`, `Fig. 2(a)`, `[3]`, footnote marks) are links, and the label they land on takes the link colour.
+- **Footnotes** are listed under `footnotes` in `about.mdx` and numbered in that order; `<Footnote id="…" />` places the mark and fails the build on an unknown id.
+
 Conventions that keep features decoupled:
 
 - **Custom elements** carry all client behaviour. Any `src/features/*/*.element.ts` is registered automatically by `src/scripts/elements.ts`; nothing needs wiring.
-- **Motion modules** are opt-in by markup: an element with `data-motion="name"` makes the runtime lazy-load `src/features/name/motion.ts` after first paint. Modules receive GSAP through their context instead of importing it, run in their own `gsap.context`, and yield to the main thread between each other.
-- **Features talk through DOM events** declared in `src/lib/events.ts` (for example, a working rule asks a sketch to play with `eltavine:sketch-play`).
-- **CSS layers** (`tokens, base, ui, features, overrides`) are declared in the first inline `<style>` of the layout, so bundle order can never flip them. Feature CSS lives next to its component and wraps itself in `@layer features`.
+- **CSS layers** (`tokens, base, ui, features, overrides`) are declared in the first inline `<style>` of the layout, so bundle order can never flip them. Feature CSS lives next to its component and wraps itself in `@layer features`. The print stylesheet is unlayered, so it overrides every layer.
+- **Type:** STIX Two Text is the only web font; figure labels use the system sans and monospace stacks. Links are set in colour alone, underlined only on hover and focus, so the two accent blues in `tokens.css` are chosen to stand 3:1 off the surrounding text. It is subset to printable ASCII plus the handful of marks listed in `astro.config.mjs`; anything else falls back to the system serif, so add a glyph there before using it in copy.
 
 ## Adding things
 
-- **A project:** add `src/content/projects/<id>.yaml` (the schema in `content.config.ts` lists every field; `stack` entries must exist in the stack registry). Optionally add `sketch`, `wireframe` (files in `src/features/sketches/diagrams/`), a `doodle` key, a `paper` (`plain`, `checklist`, `drafting`, `tracing`, `tractor`), and `github: owner/name` for build-time stats.
-- **A stack item or group:** `src/content/stack/items.yaml` and `groups.yaml`. Icons are Iconify names; keep them monochrome (`simple-icons:*` or `lucide:*`) so tiles take their color from the crayon palette.
-- **A drawing:** a new file in `src/features/sketches/diagrams/` exporting a `Diagram`; items can carry `step`, `role`, and `group` for live-sketch scenarios.
-- **A feature:** a folder under `src/features/`, rendered from `src/pages/index.astro`. Add `*.element.ts` for behaviour and `motion.ts` plus `data-motion` for animation.
-- **Your own handwriting:** make a font from your handwriting (for example with Calligraphr), then replace the Caveat entry in `astro.config.mjs` with `fontProviders.local()` pointing at the file, keeping `cssVariable: "--font-hand"`.
+- **A project:** add `src/content/projects/<id>.yaml` (the schema in `content.config.ts` lists every field; `stack` entries must exist in the stack registry). Optionally add `sketch` and `wireframe` (files in `src/features/sketches/diagrams/`) for the figure, and `github: owner/name` for build-time stats and a reference entry; then run `pnpm snapshot:github` so offline builds know the repository.
+- **A stack item or group:** `src/content/stack/items.yaml` and `groups.yaml`. A group is one row of Table II.
+- **A drawing:** a new file in `src/features/sketches/diagrams/` exporting a `Diagram`. Give it a `description` (the SVG's accessible text) and a short `caption` (the panel's part of the figure caption). Mark at most one or two items `accent`.
+- **A working rule:** an entry under `rules` in `about.mdx`, set like a numbered statement ("Rule 1 (Keep it local):"); `evidence` names the project and figure panel it cites, and the build fails if that panel does not exist.
+- **A feature:** a folder under `src/features/`, rendered from `src/pages/index.astro`. Add `*.element.ts` for behaviour.
 
 ## GitHub numbers
 
 Star and fork counts and the star-history chart are fetched at build time by the `repos` content loader and written into the HTML, so a visitor never waits on (or is rate-limited by) GitHub. The loader falls back to `src/content/snapshots/github.json` when the API is unreachable, and `GITHUB_OFFLINE=1` skips the network entirely. Listing stargazers needs a token: without `GITHUB_TOKEN` only counts refresh and the committed history is carried forward. In the browser, `repo-stats` may refresh the counts from the public API at most every six hours and stays silent if that fails.
 
-## Performance notes
+## Performance and fallbacks
 
-- Fonts are subset to the glyphs the copy uses. Fraunces ships in two tiers: first paint uses a cut with the SOFT axis pinned (about half the size) and preloaded; the full four-axis cut is fetched after the first interaction (or five idle seconds) and swapped in. That swap is what enables the hover "ink bleed" and the settling headline. Visitors with Save-Data or reduced motion never download it.
-- The hero sticker (the LCP element) is preloaded in `<head>`; the headline is painted from the first frame and only its font axis animates.
-- Sections deliberately do not use `content-visibility: auto`: it broke full-page screenshots and printing, and made Safari (no scroll anchoring) jump when scrolling back up. The motion runtime refreshes ScrollTrigger whenever the page size changes.
-- Non-critical work (GSAP, live stats) starts only after `load` and the first contentful paint.
-- Hashed assets are cached immutably via `public/_headers`.
+- The page is one HTML file with its CSS and script inlined, plus two font files. There is no animation library and no icon set.
+- All figures are inline SVG drawn at build time; nothing is rasterised and nothing loads late, so the layout never shifts.
+- The live star refresh starts only after `load` and an idle moment. Hashed assets are cached immutably via `public/_headers`.
+- Prose is justified and hyphenated in two columns from 48rem up, one column below that, and set ragged-right under 30rem where justified lines would open rivers. Table I scrolls inside its own region on narrow screens; Table II stacks each row.
+- Printing gives an A4 two-column paper without the navigation and buttons. An email address that was not revealed on screen is left off the paper as well.
 
-With `prefers-reduced-motion: reduce`, the motion chunk is never requested and every section renders in its final state. If motion has not started within 4 seconds, everything is shown without animation. Without JavaScript all content stays readable; the email stays hidden because only script assembles it.
+Without JavaScript all content stays readable in the theme the system asks for; the email stays hidden because only script assembles it, and the theme toggle and copy button do not appear.
 
 ## Deployment
 

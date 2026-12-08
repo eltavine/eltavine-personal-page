@@ -6,7 +6,7 @@ const chromium = {
 	browserName: "chromium",
 	channel: process.env.PW_CHANNEL ?? (process.env.CI ? undefined : "msedge"),
 } as const;
-// Safari renders 3D, SVG filters and gradients differently enough to need its own runs.
+// Safari breaks columns, hyphenates and sizes tables differently enough to need its own runs.
 const webkit = { browserName: "webkit" } as const;
 
 export default defineConfig({

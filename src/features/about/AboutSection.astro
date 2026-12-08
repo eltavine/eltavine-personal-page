@@ -1,13 +1,10 @@
 ---
-import { getEntries, getEntry, render } from "astro:content";
+import { getEntry, render } from "astro:content";
 import { sections } from "../../config/site.ts";
-import { pad2 } from "../../lib/format.ts";
-import CrayonMark from "../../ui/CrayonMark.astro";
 import SectionHead from "../../ui/SectionHead.astro";
-import Sparkle from "../../ui/Sparkle.astro";
-import Highlight from "./Highlight.astro";
-import Note from "./Note.astro";
-import "./about.css";
+import { loadCatalog } from "../projects/catalog.ts";
+import { figurePanels } from "../projects/figures.ts";
+import Footnote from "./Footnote.astro";
 
 const entry = await getEntry("about", "about");
 if (!entry) {
@@ -15,110 +12,97 @@ if (!entry) {
 }
 const { data } = entry;
 const { Content } = await render(entry);
-const bench = await getEntries(data.bench);
+
+const catalog = new Map((await loadCatalog()).map((project) => [project.id, project]));
+const project = (id: string) => {
+	const found = catalog.get(id);
+	if (!found) {
+		throw new Error(`about.mdx refers to unknown project "${id}"`);
+	}
+	return found;
+};
+
+const rules = data.rules.map(({ body, evidence, title }) => {
+	if (!evidence) {
+		return { body, figure: undefined, title };
+	}
+	const source = project(evidence.project.id);
+	if (!figurePanels(source).some((panel) => panel.label === evidence.panel)) {
+		throw new Error(
+			`Rule "${title}" cites panel (${evidence.panel}) of ${source.id}, which has no such panel`,
+		);
+	}
+	return {
+		body,
+		figure: {
+			href: `#fig-${source.figure}${evidence.panel}`,
+			label: `Fig. ${source.figure}(${evidence.panel})`,
+		},
+		title,
+	};
+});
+const bench = data.bench.map((ref) => project(ref.id));
+const footnotes = Object.entries(data.footnotes);
 ---
 
-<section id="about" class="section about section-anchor" aria-labelledby="about-title" data-motion="about">
-	<SectionHead copy={sections.about} titleId="about-title" />
+<section id="about" class="section" aria-labelledby="about-title">
+	<SectionHead section="about" />
 
-	<div class="notebook" data-notebook data-reveal>
-		<div class="notebook-page notebook-page--ruled paper paper--ruled" data-notebook-page>
-			<p class="notebook-greeting hand" data-notebook-greeting>
-				{data.greeting}
+	<div class="columns prose">
+		<p>
+			{sections.about.lead}
+			<Footnote id="lead" />
+		</p>
+		<Content components={{ Footnote }} />
+
+		<h3 class="subsection-title">A. Working Rules</h3>
+		{rules.map((rule, index) => (
+			<p class="statement">
+				<span class="run-in">
+					Rule {index + 1} ({rule.title}):
+				</span>{" "}
+				{rule.body}
+				{rule.figure && (
+					<>
+						{" "}
+						See{" "}
+						<a class="nowrap" href={rule.figure.href}>
+							{rule.figure.label}
+						</a>
+						.
+					</>
+				)}
 			</p>
-			<div class="notebook-copy" data-notebook-line>
-				<Content components={{ Highlight, Note }} />
-			</div>
-			<p class="notebook-note hand" aria-hidden="true" data-notebook-line>
-				<span>{data.marginNote}</span>
-				<CrayonMark
-					kind="arrow"
-					seed={29}
-					width={34}
-					height={52}
-					strokeWidth={2.2}
-					points={[
-						[8, 48],
-						[20, 32],
-						[16, 16],
-						[24, 4],
-					]}
-					draw
-					class="notebook-note-arrow"
-				/>
-			</p>
-			<Sparkle class="notebook-sparkle" color="var(--crayon-pink)" size="1.2rem" rotate={16} />
-		</div>
+		))}
 
-		<span class="notebook-crease" aria-hidden="true"></span>
+		{bench.length > 0 && (
+			<>
+				<h3 class="subsection-title">B. On the Bench</h3>
+				<p>
+					Work in progress at the time of writing:{" "}
+					{bench.map((item, index) => (
+						<>
+							{index > 0 && (index === bench.length - 1 ? (bench.length > 2 ? ", and " : " and ") : ", ")}
+							<a href={`#project-${item.id}`}>{item.data.title}</a> (Section{" "}
+							<span class="nowrap">{item.section}</span>)
+						</>
+					))}
+					.
+				</p>
+			</>
+		)}
 
-		<div class="notebook-page notebook-page--grid paper paper--grid" data-notebook-page>
-			<h3 class="notebook-kicker label">Working rules</h3>
-			<ol class="rules">
-				{data.rules.map((rule, index) => (
-					<li
-						class="rule"
-						data-rule
-						style={`--rule-color: var(--crayon-${rule.crayon}); --rule-ink: var(--crayon-${rule.crayon}-ink);`}
-					>
-						<span class="rule-box" aria-hidden="true">
-							<CrayonMark
-								kind="box"
-								seed={71 + index}
-								width={36}
-								height={36}
-								strokeWidth={1.8}
-								class="rule-frame"
-							/>
-							<CrayonMark
-								kind="check"
-								seed={75 + index}
-								width={36}
-								height={30}
-								strokeWidth={3.2}
-								draw
-								class="rule-check"
-							/>
-						</span>
-						<p class="rule-title">
-							<span class="rule-number">{pad2(index + 1)}</span>
-							<strong>{rule.title}</strong>
-						</p>
-						<p class="rule-body">{rule.body}</p>
-						{rule.evidence && (
-							<evidence-link data-project={rule.evidence.project.id} data-segment={rule.evidence.segment}>
-								<a class="rule-evidence hand" href={`#sketch-${rule.evidence.project.id}`}>
-									{rule.evidence.label} ↘
-								</a>
-							</evidence-link>
-						)}
-					</li>
-				))}
-			</ol>
-
-			{bench.length > 0 && (
-				<div class="bench" data-notebook-line>
-					<p class="bench-label label" id="bench-label">
-						On the bench
-					</p>
-					<ul class="bench-list" aria-labelledby="bench-label">
-						{bench.map(({ data: project, id }) => (
-							<li>
-								<a
-									href={`#project-${id}`}
-									style={`--bench-color: var(--crayon-${project.crayon}); --bench-ink: var(--crayon-${project.crayon}-ink);`}
-								>
-									<span class="bench-dot" aria-hidden="true" />
-									<span class="bench-number" aria-hidden="true">
-										{pad2(project.order)}
-									</span>
-									<span>{project.title}</span>
-								</a>
-							</li>
-						))}
-					</ul>
-				</div>
-			)}
-		</div>
+		<ol class="footnotes">
+			{footnotes.map(([id, text], index) => (
+				<li id={`fn-${id}`}>
+					<sup>
+						<a href={`#fnref-${id}`} aria-label={`Back to footnote ${index + 1} in the text`}>
+							{index + 1}
+						</a>
+					</sup>
+					{text}
+				</li>
+			))}
+		</ol>
 	</div>
 </section>

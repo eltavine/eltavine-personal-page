@@ -1,7 +1,15 @@
 {
+	"Yurimashi/Yurimashi": {
+		"fetchedAt": "2026-12-08T14:43:17.501Z",
+		"forks": 0,
+		"history": [],
+		"pushedAt": "2026-10-16T10:17:28Z",
+		"repo": "Yurimashi/Yurimashi",
+		"stars": 0
+	},
 	"eltavine/Duck-Detector-Refactoring": {
-		"fetchedAt": "2026-10-02T18:25:39.426Z",
-		"forks": 174,
+		"fetchedAt": "2026-12-08T14:43:18.412Z",
+		"forks": 206,
 		"history": [
 			{
 				"date": "2026-03-20T11:03:24Z",
@@ -12,99 +20,128 @@
 				"stars": 101
 			},
 			{
-				"date": "2026-04-22T23:09:58Z",
-				"stars": 201
-			},
-			{
-				"date": "2026-05-11T01:09:20Z",
+				"date": "2026-05-11T01:42:29Z",
 				"stars": 301
 			},
 			{
-				"date": "2026-05-14T01:36:17Z",
+				"date": "2026-05-14T15:51:43Z",
 				"stars": 401
 			},
 			{
-				"date": "2026-05-27T10:46:39Z",
+				"date": "2026-05-28T20:15:33Z",
 				"stars": 501
 			},
 			{
-				"date": "2026-06-16T06:27:32Z",
+				"date": "2026-06-18T10:58:33Z",
 				"stars": 601
 			},
 			{
-				"date": "2026-07-14T06:19:01Z",
-				"stars": 701
-			},
-			{
-				"date": "2026-08-12T00:55:54Z",
+				"date": "2026-08-15T22:32:00Z",
 				"stars": 801
 			},
 			{
-				"date": "2026-08-30T17:20:56Z",
+				"date": "2026-09-02T08:36:44Z",
 				"stars": 901
 			},
 			{
-				"date": "2026-09-15T16:51:01Z",
+				"date": "2026-09-21T20:06:59Z",
 				"stars": 1001
 			},
 			{
-				"date": "2026-10-02T18:25:39.426Z",
-				"stars": 1077
+				"date": "2026-10-12T12:55:15Z",
+				"stars": 1101
+			},
+			{
+				"date": "2026-11-15T07:00:19Z",
+				"stars": 1301
+			},
+			{
+				"date": "2026-12-01T20:31:46Z",
+				"stars": 1401
+			},
+			{
+				"date": "2026-12-08T14:43:18.412Z",
+				"stars": 1440
 			}
 		],
-		"pushedAt": "2026-10-02T12:25:19Z",
+		"pushedAt": "2026-12-07T09:56:55Z",
 		"repo": "eltavine/Duck-Detector-Refactoring",
-		"stars": 1077
+		"stars": 1440
 	},
 	"eltavine/SereinGram": {
-		"fetchedAt": "2026-10-02T18:25:47.553Z",
-		"forks": 0,
+		"fetchedAt": "2026-12-08T14:43:27.053Z",
+		"forks": 6,
 		"history": [
 			{
 				"date": "2026-10-02T00:30:04Z",
 				"stars": 1
 			},
 			{
-				"date": "2026-10-02T18:25:47.553Z",
-				"stars": 4
+				"date": "2026-12-08T14:43:27.053Z",
+				"stars": 49
 			}
 		],
-		"pushedAt": "2026-10-02T17:56:14Z",
+		"pushedAt": "2026-12-05T04:33:07Z",
 		"repo": "eltavine/SereinGram",
-		"stars": 4
+		"stars": 49
 	},
 	"eltavine/Zhihu-Hyperion": {
-		"fetchedAt": "2026-10-02T18:25:48.663Z",
-		"forks": 0,
+		"fetchedAt": "2026-12-08T14:43:28.175Z",
+		"forks": 9,
 		"history": [
 			{
 				"date": "2026-10-01T08:58:12Z",
 				"stars": 1
 			},
 			{
-				"date": "2026-10-02T18:25:48.663Z",
-				"stars": 11
+				"date": "2026-10-13T05:55:50Z",
+				"stars": 101
+			},
+			{
+				"date": "2026-12-08T11:13:20Z",
+				"stars": 201
+			},
+			{
+				"date": "2026-12-08T14:43:28.175Z",
+				"stars": 202
 			}
 		],
-		"pushedAt": "2026-10-02T17:44:59Z",
+		"pushedAt": "2026-11-16T12:54:17Z",
 		"repo": "eltavine/Zhihu-Hyperion",
-		"stars": 11
+		"stars": 202
 	},
 	"eltavine/pingora-panel": {
-		"fetchedAt": "2026-10-02T18:25:50.081Z",
-		"forks": 0,
+		"fetchedAt": "2026-12-08T14:43:30.372Z",
+		"forks": 1,
 		"history": [
 			{
 				"date": "2026-09-21T15:28:16Z",
 				"stars": 1
 			},
 			{
-				"date": "2026-10-02T18:25:50.081Z",
-				"stars": 1
+				"date": "2026-12-08T14:43:30.372Z",
+				"stars": 6
 			}
 		],
-		"pushedAt": "2026-09-27T02:25:05Z",
+		"pushedAt": "2026-12-08T06:34:16Z",
 		"repo": "eltavine/pingora-panel",
-		"stars": 1
+		"stars": 6
+	},
+	"yunheshiguang/yunheshiguang-droid": {
+		"fetchedAt": "2026-12-08T14:43:31.464Z",
+		"forks": 2,
+		"history": [
+			{
+				"date": "2026-10-17T11:18:17Z",
+				"stars": 1
+			},
+			{
+				"date": "2026-12-08T14:43:31.464Z",
+				"stars": 8
+			}
+		],
+		"pushedAt": "2026-12-04T02:19:49Z",
+		"repo": "yunheshiguang/yunheshiguang-droid",
+		"stars": 8
 	}
 }

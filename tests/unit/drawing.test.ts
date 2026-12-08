@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { layersOf, renderDiagram, type Diagram } from "../../src/lib/diagram.ts";
-import { MARK_SIZES, markPaths, type MarkKind } from "../../src/lib/marks.ts";
-import { roundPath } from "../../src/lib/rough.ts";
-import { fingerprintSeal } from "../../src/lib/seal.ts";
+import {
+	arrowHeadPath,
+	ellipsePath,
+	polylinePath,
+	rectPath,
+	renderDiagram,
+	roundedRectPath,
+	splinePath,
+	type Diagram,
+} from "../../src/lib/diagram.ts";
+import type { CatalogEntry } from "../../src/features/projects/catalog.ts";
+import { figurePanels } from "../../src/features/projects/figures.ts";
+import { diagrams, getDiagram } from "../../src/features/sketches/registry.ts";
 
 const sample: Diagram = {
 	description: "sample",
@@ -14,74 +23,152 @@ const sample: Diagram = {
 				[70, 25],
 				[110, 25],
 			],
-			step: 2,
 			type: "arrow",
 		},
-		{ fill: true, group: "layer", h: 30, label: "B", step: 3, sub: "sub", type: "box", w: 60, x: 110, y: 10 },
+		{ fill: true, h: 30, label: "B", sub: "sub", type: "box", w: 60, x: 110, y: 10 },
 		{
+			dashed: true,
 			points: [
 				[10, 90],
+				[60, 70],
 				[150, 90],
 			],
-			role: "packet",
-			type: "track",
+			type: "arrow",
 		},
-		{ h: 8, type: "bar", w: 40, x: 10, y: 60 },
+		{ type: "check", x: 10, y: 50 },
+		{ h: 8, type: "bar", w: 40, x: 30, y: 50 },
 		{ kind: "small", text: "note", type: "text", x: 5, y: 110 },
 	],
 	width: 180,
 };
 
-describe("rough adapter", () => {
-	it("rounds decimals and keeps integers", () => {
-		expect(roundPath("M1.4 2.6L10 -3.5")).toBe("M1 3L10 -3");
+describe("path helpers", () => {
+	it("writes plain shapes with short numbers", () => {
+		expect(rectPath(1, 2, 30, 4.123)).toBe("M1 2h30v4.12h-30z");
+		expect(roundedRectPath(0, 0, 20, 10, 3)).toBe(
+			"M3 0h14a3 3 0 0 1 3 3v4a3 3 0 0 1 -3 3h-14a3 3 0 0 1 -3 -3v-4a3 3 0 0 1 3 -3z",
+		);
+		expect(ellipsePath(10, 10, 4, 2)).toBe("M6 10a4 2 0 1 0 8 0a4 2 0 1 0 -8 0z");
+		expect(
+			polylinePath(
+				[
+					[0, 0],
+					[5, 5],
+				],
+				true,
+			),
+		).toBe("M0 0L5 5z");
 	});
-});
 
-describe("marks", () => {
-	it.each(Object.keys(MARK_SIZES) as MarkKind[])("draws %s deterministically", (kind) => {
-		const first = markPaths({ kind, seed: 7 });
-		expect(first.length).toBeGreaterThan(0);
-		expect(markPaths({ kind, seed: 7 })).toEqual(first);
+	it("never rounds a corner past half a side", () => {
+		expect(roundedRectPath(0, 0, 4, 20, 3)).toContain("a2 2 ");
+	});
+
+	it("threads a spline through every point", () => {
+		const d = splinePath([
+			[0, 0],
+			[10, 10],
+			[20, 0],
+		]);
+		expect(d.startsWith("M0 0C")).toBe(true);
+		expect(d).toContain(" 10 10C");
+		expect(d.endsWith(" 20 0")).toBe(true);
+		expect(splinePath([])).toBe("");
+	});
+
+	it("points an arrow head at its tip", () => {
+		expect(arrowHeadPath([10, 0], 0)).toMatch(/^M10 0L3\.\d+ 2\.\d+L3\.\d+ -2\.\d+z$/);
 	});
 });
 
 describe("diagram renderer", () => {
-	it("is deterministic for a seed and changes with it", () => {
-		expect(renderDiagram(sample, { seed: 3 })).toEqual(renderDiagram(sample, { seed: 3 }));
-		expect(renderDiagram(sample, { seed: 3 })).not.toEqual(renderDiagram(sample, { seed: 4 }));
+	const rendered = renderDiagram(sample);
+
+	it("is a pure function of the diagram", () => {
+		expect(renderDiagram(sample)).toEqual(rendered);
+		expect(rendered).toMatchObject({ height: 120, width: 180 });
 	});
 
-	it("carries steps, roles, groups and path kinds through", () => {
-		const rendered = renderDiagram(sample);
-		expect(rendered.paths.some((path) => path.step === 2)).toBe(true);
-		expect(rendered.paths.find((path) => path.kind === "track")).toMatchObject({
-			role: "packet",
-			d: "M10 90L150 90",
-		});
-		expect(rendered.paths.some((path) => path.kind === "fill" && path.group === "layer")).toBe(true);
-		expect(rendered.paths.some((path) => path.kind === "solid")).toBe(true);
-		expect(rendered.texts.find((entry) => entry.kind === "small")?.text).toBe("NOTE");
+	it("outlines boxes and washes the filled ones", () => {
+		expect(rendered.paths[0]).toEqual({ accent: false, d: "M10 10h60v30h-60z", kind: "stroke", width: 1.1 });
+		expect(rendered.paths.filter((path) => path.kind === "tint")).toEqual([
+			{ accent: true, d: "M110 10h60v30h-60z", kind: "tint", width: 0 },
+		]);
 		expect(rendered.texts.filter((entry) => entry.onFill).map((entry) => entry.text)).toEqual(["B", "sub"]);
+		expect(rendered.texts.find((entry) => entry.text === "A")).toMatchObject({ anchor: "middle", x: 40 });
 	});
 
-	it("draws lighter output without multi-stroke", () => {
-		const size = (multiStroke: boolean) =>
-			renderDiagram(sample, { multiStroke }).paths.reduce((total, path) => total + path.d.length, 0);
-		expect(size(false)).toBeLessThan(size(true));
+	it("draws an arrow as a shaft that stops inside a solid head", () => {
+		const shaft = rendered.paths.find((path) => path.d.startsWith("M70 25"));
+		expect(shaft).toMatchObject({ d: "M70 25L105.8 25", kind: "stroke" });
+		expect(rendered.paths.filter((path) => path.kind === "solid")).toHaveLength(2);
 	});
 
-	it("groups layers in first-seen order", () => {
-		expect(layersOf(renderDiagram(sample)).map((layer) => layer.group)).toEqual([undefined, "layer"]);
+	it("curves an arrow that has more than two points and keeps it dashed", () => {
+		const curved = rendered.paths.find((path) => path.kind === "dashed");
+		expect(curved?.d.startsWith("M10 90C")).toBe(true);
+	});
+
+	it("keeps colour for the tick and grey for placeholder bars", () => {
+		expect(rendered.paths.filter((path) => path.accent && path.kind === "stroke")).toHaveLength(1);
+		expect(rendered.paths.find((path) => path.kind === "muted")).toMatchObject({
+			d: "M30 50h40v8h-40z",
+			width: 0,
+		});
+		expect(rendered.texts.find((entry) => entry.kind === "small")).toMatchObject({
+			anchor: "start",
+			text: "note",
+		});
 	});
 });
 
-describe("fingerprint seal", () => {
-	it("fits the 17 × 9 walk inside a double frame", () => {
-		const seal = fingerprintSeal("46CC2913C0B6460FF498DE6009E517BD5F0084C8");
-		expect(seal.width).toBe(17 * 10 + 18);
-		expect(seal.height).toBe(9 * 10 + 18);
-		expect(seal.items.filter((item) => item.type === "frame")).toHaveLength(2);
-		expect(seal.items.filter((item) => item.type === "ellipse")).toHaveLength(2);
+describe("registered diagrams", () => {
+	it.each(Object.entries(diagrams))("%s is described and keeps its text on the sheet", (_key, diagram) => {
+		expect(diagram.description.length).toBeGreaterThan(20);
+		const { texts } = renderDiagram(diagram);
+		expect(texts.length).toBeGreaterThan(0);
+		for (const entry of texts) {
+			expect(entry.x, entry.text).toBeGreaterThanOrEqual(0);
+			expect(entry.x, entry.text).toBeLessThanOrEqual(diagram.width);
+			expect(entry.y, entry.text).toBeGreaterThan(0);
+			expect(entry.y, entry.text).toBeLessThanOrEqual(diagram.height);
+		}
+	});
+
+	it("names the file to add for an unknown key", () => {
+		expect(() => getDiagram("nope")).toThrow(/diagrams\/nope\.ts/);
+	});
+});
+
+describe("figure panels", () => {
+	const [sketch = "", wireframe = ""] = Object.keys(diagrams);
+	const entry = (repo?: { stars: number; points: number }) =>
+		({
+			data: { sketch, wireframe },
+			repo: repo && {
+				fetchedAt: "2026-10-02T00:00:00Z",
+				history: Array.from({ length: repo.points }, (_, index) => ({
+					date: `2026-0${index + 1}-01T00:00:00Z`,
+					stars: Math.round((repo.stars * (index + 1)) / repo.points),
+				})),
+				stars: repo.stars,
+			},
+		}) as unknown as CatalogEntry;
+
+	it("pairs the design with the interface sketch when there is no star history worth plotting", () => {
+		for (const panels of [
+			figurePanels(entry()),
+			figurePanels(entry({ points: 8, stars: 40 })),
+			figurePanels(entry({ points: 4, stars: 202 })),
+		]) {
+			expect(panels.map((panel) => panel.label)).toEqual(["a", "b"]);
+			expect(panels[1]?.diagram).toBe(getDiagram(wireframe));
+		}
+	});
+
+	it("shows the star history instead once a project has one", () => {
+		const panels = figurePanels(entry({ points: 6, stars: 501 }));
+		expect(panels[0]?.diagram).toBe(getDiagram(sketch));
+		expect(panels[1]?.caption).toBe("GitHub stars over time, as of Oct. 2026");
 	});
 });

@@ -3,10 +3,10 @@ import { contact, profile, site } from "../config/site.ts";
 import AboutSection from "../features/about/AboutSection.astro";
 import ContactSection from "../features/contact/ContactSection.astro";
 import SiteFooter from "../features/footer/SiteFooter.astro";
+import FrontMatter from "../features/front/FrontMatter.astro";
 import SiteHeader from "../features/header/SiteHeader.astro";
-import HeroPreload from "../features/hero/HeroPreload.astro";
-import HeroSection from "../features/hero/HeroSection.astro";
 import ProjectsSection from "../features/projects/ProjectsSection.astro";
+import ReferencesSection from "../features/references/ReferencesSection.astro";
 import StackSection from "../features/stack/StackSection.astro";
 import Layout from "../layouts/Layout.astro";
 
@@ -52,15 +52,15 @@ const jsonLd = {
 ---
 
 <Layout jsonLd={jsonLd}>
-	<HeroPreload slot="head" />
-	<div class="site-frame" id="top" data-motion="reveal">
+	<div id="top">
 		<SiteHeader />
 		<main class="shell" id="main">
-			<HeroSection />
+			<FrontMatter />
 			<ProjectsSection />
 			<AboutSection />
 			<StackSection />
 			<ContactSection />
+			<ReferencesSection />
 		</main>
 		<SiteFooter />
 	</div>

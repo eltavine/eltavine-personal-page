@@ -1,58 +1,166 @@
 ---
-import { getCollection, getEntry, type CollectionEntry } from "astro:content";
+import { getCollection } from "astro:content";
 import { sections } from "../../config/site.ts";
-import { pad2 } from "../../lib/format.ts";
+import { formatMonthYear, groupNumber } from "../../lib/format.ts";
+import Diagram from "../../ui/Diagram.astro";
 import SectionHead from "../../ui/SectionHead.astro";
-import ProjectIndex from "./ProjectIndex.astro";
-import ProjectSheet from "./ProjectSheet.astro";
+import { loadCatalog } from "./catalog.ts";
+import { figurePanels } from "./figures.ts";
 import "./projects.css";
 
-const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
-const repos = new Map<string, CollectionEntry<"repos"> | undefined>();
-for (const project of projects) {
-	if (project.data.github) {
-		repos.set(project.id, await getEntry("repos", project.data.github));
-	}
-}
-const publicCount = projects.filter((project) => project.data.availability === "public").length;
-const first = projects[0];
+const catalog = await loadCatalog();
+const labels = new Map((await getCollection("stack")).map((item) => [item.id, item.data.label]));
+const publicCount = catalog.filter((project) => project.repo).length;
+const first = catalog.at(0);
+const last = catalog.at(-1);
+// The paper opens as a journal article does: a dropped initial, then the rest of the first word in small capitals.
+const [openingWord = "", ...openingRest] = sections.projects.lead.split(" ");
+const asOf = catalog
+	.flatMap((project) => (project.repo ? [project.repo.fetchedAt] : []))
+	.sort()
+	.at(0);
 ---
 
-<section
-	id="projects"
-	class="section projects section-anchor"
-	aria-labelledby="projects-title"
-	data-motion="projects"
->
-	<SectionHead copy={sections.projects} titleId="projects-title">
-		<dl class="section-tally" slot="aside" data-reveal>
-			<div>
-				<dt>Projects</dt>
-				<dd>{pad2(projects.length)}</dd>
-			</div>
-			<div>
-				<dt>Public</dt>
-				<dd>{pad2(publicCount)}</dd>
-			</div>
-			<div>
-				<dt>Internal</dt>
-				<dd>{pad2(projects.length - publicCount)}</dd>
-			</div>
-		</dl>
-	</SectionHead>
+<section id="projects" class="section" aria-labelledby="projects-title">
+	<SectionHead section="projects" />
 
-	<projects-spy
-		class="projects-layout"
-		style={
-			first &&
-			`--project-color: var(--crayon-${first.data.crayon}); --project-ink: var(--crayon-${first.data.crayon}-ink);`
-		}
-	>
-		<ProjectIndex projects={projects} />
-		<div class="project-sheets" data-project-sheets>
-			{projects.map((project) => (
-				<ProjectSheet project={project} repo={repos.get(project.id)} total={projects.length} />
-			))}
+	<div class="columns prose">
+		<p class="opening">
+			<span class="opening-word">{openingWord}</span> {openingRest.join(" ")}{" "}
+			<a class="nowrap" href="#table-1">
+				Table I
+			</a>{" "}
+			lists them, and Sections{" "}
+			<a class="nowrap" href={`#project-${first?.id}`}>
+				{first?.section}
+			</a>{" "}
+			to{" "}
+			<a class="nowrap" href={`#project-${last?.id}`}>
+				{last?.section}
+			</a>{" "}
+			take them one at a time. In each figure, panel (a) is a block diagram of the design, and panel (b) is
+			either the star history of the repository or an illustrative sketch of the interface.
+		</p>
+	</div>
+
+	<repo-stats class="table-block" id="table-1">
+		<p class="table-caption" id="table-1-caption">
+			<span>TABLE I</span>
+			<span class="table-title">Projects at a Glance</span>
+		</p>
+		<div class="table-scroll" role="region" aria-labelledby="table-1-caption" tabindex="0">
+			<table class="table project-table" aria-labelledby="table-1-caption">
+				<thead>
+					<tr>
+						<th scope="col">Project</th>
+						<th scope="col">Area</th>
+						<th scope="col">Status</th>
+						<th scope="col">Source</th>
+						<th scope="col" class="is-numeric">
+							Stars
+						</th>
+						<th scope="col" class="is-numeric">
+							Forks
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					{catalog.map(({ citation, data, id, repo }) => (
+						<tr data-repo={repo?.repo}>
+							<th scope="row">
+								<a href={`#project-${id}`}>{data.title}</a>
+							</th>
+							<td>{data.section}</td>
+							<td>{data.status}</td>
+							<td class="project-source">
+								{data.github ? (
+									<>
+										<a
+											href={`https://github.com/${data.github}`}
+											target="_blank"
+											rel="noreferrer"
+											aria-label={`${data.title} on GitHub`}
+										>
+											GitHub
+										</a>{" "}
+										<a href={`#ref-${citation}`} aria-label={`Reference ${citation}`}>
+											[{citation}]
+										</a>
+									</>
+								) : (
+									"Internal"
+								)}
+							</td>
+							<td class="is-numeric" data-stars>
+								{repo ? groupNumber(repo.stars) : "–"}
+							</td>
+							<td class="is-numeric" data-forks>
+								{repo ? groupNumber(repo.forks) : "–"}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
 		</div>
-	</projects-spy>
+		<p class="table-note">
+			{asOf && (
+				<>
+					Stars and forks as of <span data-asof>{formatMonthYear(asOf)}</span>.
+				</>
+			)}
+			{publicCount < catalog.length && ` Public projects: ${publicCount} of ${catalog.length}.`}
+		</p>
+	</repo-stats>
+
+	{catalog.map((project) => {
+		const { citation, data, figure, id, letter } = project;
+		const panels = figurePanels(project);
+		return (
+			<section class="project" id={`project-${id}`} aria-labelledby={`project-${id}-title`}>
+				<div class="columns prose">
+					<h3 class="subsection-title" id={`project-${id}-title`}>
+						{letter}. {data.title}
+					</h3>
+					<p>
+						{data.summary} {data.emphasis}
+					</p>
+					<ol class="enum">
+						{data.notes.map((note) => (
+							<li>{note}</li>
+						))}
+					</ol>
+					<p>
+						<em>Built with</em>—{data.stack.map((item) => labels.get(item.id)).join(", ")}.
+					</p>
+					<p>
+						<em>Availability</em>—
+						{citation ? (
+							<>
+								Public; source in <a href={`#ref-${citation}`}>[{citation}]</a>.
+							</>
+						) : (
+							"Internal; no public source."
+						)}
+					</p>
+				</div>
+
+				{panels.length > 0 && (
+					<figure class="figure" id={`fig-${figure}`}>
+						<div class="figure-panels">
+							{panels.map((panel) => (
+								<div class="figure-panel" id={`fig-${figure}${panel.label}`}>
+									<Diagram diagram={panel.diagram} />
+									{panels.length > 1 && <span class="panel-label">({panel.label})</span>}
+								</div>
+							))}
+						</div>
+						<figcaption class="caption">
+							Fig. {figure}. {data.title}.
+							{panels.map((panel) => ` ${panels.length > 1 ? `(${panel.label}) ` : ""}${panel.caption}.`)}
+						</figcaption>
+					</figure>
+				)}
+			</section>
+		);
+	})}
 </section>

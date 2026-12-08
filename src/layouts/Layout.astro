@@ -2,8 +2,6 @@
 import { Font } from "astro:assets";
 import { site } from "../config/site.ts";
 import ThemeInit from "../features/theme/ThemeInit.astro";
-import SoftInk from "../features/type/SoftInk.astro";
-import CrayonDefs from "../ui/CrayonDefs.astro";
 import "../styles/global.css";
 import "../ui/ui.css";
 import "../features/print/print.css";
@@ -42,7 +40,6 @@ const imageUrl = new URL(image, siteUrl).toString();
 		</style>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light dark" />
-		<slot name="head" />
 		<ThemeInit />
 		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -62,18 +59,13 @@ const imageUrl = new URL(image, siteUrl).toString();
 		<meta property="og:image:height" content="630" />
 		<meta
 			property="og:image:alt"
-			content="Eltavine: Android, Windows, native. A crayon portrait on graph paper."
+			content="Eltavine: Android, Windows, native. The title block and abstract of a paper."
 		/>
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content={pageTitle} />
 		<meta name="twitter:description" content={description} />
 		<meta name="twitter:image" content={imageUrl} />
-		<!-- Glyph-subset files carry no subset name, so preload by family: both display styles and the body face. -->
-		<Font cssVariable="--font-display" preload />
-		<Font cssVariable="--font-sans" preload />
-		<Font cssVariable="--font-mono" />
-		<Font cssVariable="--font-hand" />
-		<SoftInk />
+		<Font cssVariable="--font-serif" preload />
 		{jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 		<title>{pageTitle}</title>
 	</head>
@@ -81,11 +73,9 @@ const imageUrl = new URL(image, siteUrl).toString();
 		<a class="skip-link" href="#main">
 			Skip to content
 		</a>
-		<CrayonDefs />
 		<slot />
 		<script>
 			import "../scripts/elements.ts";
-			import "../scripts/boot.ts";
 		</script>
 	</body>
 </html>

@@ -1,0 +1,47 @@
+@layer features {
+	.front {
+		padding-top: clamp(1.9rem, 5vw, 3.1rem);
+		text-align: center;
+	}
+
+	.paper-title {
+		font-size: var(--step-title);
+		line-height: 1.15;
+		text-wrap: balance;
+	}
+
+	.byline {
+		margin-top: 1.05rem;
+		line-height: 1.38;
+	}
+
+	.author-name {
+		font-size: var(--step-1);
+	}
+
+	.author-role {
+		font-style: italic;
+	}
+
+	/* IEEE sets the abstract and index terms in bold 9 pt, each opened by an italic run-in label. */
+	.abstract {
+		max-width: 45rem;
+		margin: 1.5rem auto 0;
+		font-size: var(--step--1);
+		font-weight: 700;
+		hyphens: auto;
+		hyphenate-limit-chars: 8 3 4;
+		line-height: 1.4;
+		text-align: justify;
+	}
+
+	.abstract p {
+		text-indent: 1em;
+	}
+
+	@media (max-width: 30rem) {
+		.abstract {
+			text-align: start;
+		}
+	}
+}

@@ -1,11 +1,7 @@
 order: 5
 title: SereinGram
-crayon: pink
 section: C++ / Qt / Desktop messaging
 icon: lucide:send
-doodle: plane
-paper: plain
-revision: A
 availability: public
 github: eltavine/SereinGram
 sketch: sereingram

@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { contact, navigation, profile, sections, thisSite } from "../../src/config/site.ts";
+import { contact, navigation, profile, sectionNumber, sections, thisSite } from "../../src/config/site.ts";
 import { renderAsciiCard, wrap } from "../../src/lib/ascii-card.ts";
 import {
 	assembleEmail,
-	compactNumber,
+	formatDate,
 	formatMonthYear,
 	groupFingerprint,
+	groupNumber,
+	letter,
 	listNames,
-	pad2,
+	roman,
 } from "../../src/lib/format.ts";
 import {
 	buildHistory,
@@ -17,14 +19,15 @@ import {
 	planStarPages,
 	type RepoStats,
 } from "../../src/lib/github.ts";
-import { pickNote } from "../../src/lib/hand-notes.ts";
 import { formatTick, monthTicks, niceStep, starChartDiagram } from "../../src/lib/star-chart.ts";
 
 describe("format helpers", () => {
 	it("formats the small things", () => {
-		expect(pad2(3)).toBe("03");
-		expect(compactNumber(1234)).toBe("1.2K");
-		expect(formatMonthYear("2026-09-27T12:00:00Z")).toBe("Sep 2026");
+		expect(groupNumber(1234)).toBe("1,234");
+		expect(groupNumber(206)).toBe("206");
+		expect(formatMonthYear("2026-09-27T12:00:00Z")).toBe("Sept. 2026");
+		expect(formatMonthYear("2026-05-31T23:59:59Z")).toBe("May 2026");
+		expect(formatDate("2026-12-08T14:42:24Z")).toBe("Dec. 8, 2026");
 		expect(groupFingerprint("46CC2913C0B6")).toEqual(["46CC", "2913", "C0B6"]);
 		expect(listNames(["a"])).toBe("a");
 		expect(listNames(["a", "b", "c"])).toBe("a, b and c");
@@ -32,15 +35,17 @@ describe("format helpers", () => {
 	});
 });
 
-describe("hand notes", () => {
-	const notes = [
-		{ from: 0, text: "night", to: 5 },
-		{ from: 22, text: "late", to: 2 },
-	];
-	it("picks by local hour, including windows that wrap midnight", () => {
-		expect(pickNote(notes, "day", 3)).toBe("night");
-		expect(pickNote(notes, "day", 23)).toBe("late");
-		expect(pickNote(notes, "day", 12)).toBe("day");
+describe("paper numbering", () => {
+	it("numbers sections in roman and subsections in letters", () => {
+		expect([1, 4, 9].map(roman)).toEqual(["I", "IV", "IX"]);
+		expect(roman(11)).toBe("11");
+		expect([1, 6].map(letter)).toEqual(["A", "F"]);
+	});
+
+	it("takes section numbers from the navigation order", () => {
+		expect(navigation.map((item) => sectionNumber(item.href.slice(1) as keyof typeof sections))).toEqual([
+			1, 2, 3, 4,
+		]);
 	});
 });
 
@@ -186,7 +191,8 @@ describe("star chart", () => {
 			],
 			"stars",
 		);
-		expect(chart?.items.some((item) => item.role === "series")).toBe(true);
+		const series = chart?.items.filter((item) => item.accent) ?? [];
+		expect(series.map((item) => item.type)).toEqual(["line", "dot"]);
 	});
 });
 

@@ -1,0 +1,18 @@
+@layer features {
+	.references {
+		font-size: var(--step--2);
+		line-height: 1.35;
+	}
+
+	.references li {
+		display: grid;
+		grid-template-columns: 2.1em 1fr;
+		margin-bottom: 0.25rem;
+		break-inside: avoid;
+		scroll-margin-top: 1.25rem;
+	}
+
+	.references a {
+		overflow-wrap: anywhere;
+	}
+}

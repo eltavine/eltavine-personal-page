@@ -7,24 +7,13 @@ import { themeColors } from "../../config/site.ts";
 <script is:inline>
 	(() => {
 		const root = document.documentElement;
+		let theme = "light";
 		try {
 			const stored = window.localStorage.getItem("eltavine-theme");
 			const system = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-			const theme = stored === "dark" || stored === "light" ? stored : system;
-			root.dataset.theme = theme;
-			root.style.colorScheme = theme;
-		} catch {
-			root.dataset.theme = "light";
-			root.style.colorScheme = "light";
-		}
-
-		if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-			root.classList.add("js-motion");
-			window.setTimeout(() => {
-				if (root.dataset.motion !== "ready") {
-					root.classList.remove("js-motion");
-				}
-			}, 4000);
-		}
+			theme = stored === "dark" || stored === "light" ? stored : system;
+		} catch {}
+		root.dataset.theme = theme;
+		root.style.colorScheme = theme;
 	})();
 </script>

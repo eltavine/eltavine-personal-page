@@ -25,11 +25,10 @@ const tabs = [
 }));
 
 export default {
-	caption: "Fig. 06b — home feed sketch (illustrative)",
+	caption: "Home feed sketch (illustrative)",
 	description:
 		"Illustrative wireframe of the Zhihu-Hyperion home feed on a wide screen: a navigation rail, feed tabs, an answer card with an AI summary chip, a promoted post collapsed by the filter, and an article card with a thumbnail.",
 	height: 220,
-	roughness: 0.75,
 	width: 340,
 	items: [
 		{ h: 212, title: "home", type: "window", w: 332, x: 4, y: 4 },
@@ -42,14 +41,14 @@ export default {
 		},
 		...rail,
 		...tabs,
-		{ h: 56, r: 8, type: "frame", w: 270, x: 54, y: 54 },
+		{ h: 56, type: "frame", w: 270, x: 54, y: 54 },
 		{ h: 7, type: "bar", w: 150, x: 64, y: 64 },
 		{ h: 5, type: "bar", w: 200, x: 64, y: 80 },
 		{ h: 5, type: "bar", w: 188, x: 64, y: 92 },
 		{ h: 18, label: "AI", type: "box", w: 40, x: 274, y: 60 },
-		{ dashed: true, h: 24, r: 8, type: "frame", w: 270, x: 54, y: 118 },
+		{ dashed: true, h: 24, type: "frame", w: 270, x: 54, y: 118 },
 		{ kind: "small", text: "filtered · promoted", type: "text", x: 66, y: 134 },
-		{ h: 56, r: 8, type: "frame", w: 270, x: 54, y: 150 },
+		{ h: 56, type: "frame", w: 270, x: 54, y: 150 },
 		{ h: 7, type: "bar", w: 128, x: 64, y: 160 },
 		{ h: 5, type: "bar", w: 176, x: 64, y: 176 },
 		{ h: 5, type: "bar", w: 140, x: 64, y: 188 },

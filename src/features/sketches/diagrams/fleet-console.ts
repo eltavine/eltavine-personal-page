@@ -13,11 +13,10 @@ const phones = [56, 104].flatMap((y, row) =>
 );
 
 export default {
-	caption: "Fig. 04b — operations desk sketch (illustrative) · details redacted",
+	caption: "Operations desk sketch (illustrative)",
 	description:
-		"Illustrative wireframe of the yunheshiguang operations desk: batch actions, a grid of connected Android devices with a selection, a redacted task log, and a batch progress bar.",
+		"Illustrative wireframe of the yunheshiguang operations desk: batch actions, a grid of connected Android devices with a selection, a placeholder task log, and a batch progress bar.",
 	height: 220,
-	roughness: 0.75,
 	width: 340,
 	items: [
 		{ h: 212, title: "operations desk", type: "window", w: 332, x: 4, y: 4 },
@@ -26,7 +25,7 @@ export default {
 		{ h: 18, label: "Install", type: "box", w: 70, x: 136, y: 26 },
 		{ kind: "small", text: "6 selected", type: "text", x: 214, y: 39 },
 		...phones,
-		{ h: 122, r: 8, type: "frame", w: 136, x: 192, y: 52 },
+		{ h: 122, type: "frame", w: 136, x: 192, y: 52 },
 		{ kind: "small", text: "Task log", type: "text", x: 202, y: 68 },
 		...[0, 1, 2, 3, 4].map((line): DiagramItem => ({
 			h: 6,
@@ -35,7 +34,7 @@ export default {
 			x: 202,
 			y: 80 + line * 17,
 		})),
-		{ h: 14, r: 6, type: "frame", w: 316, x: 12, y: 190 },
+		{ h: 14, type: "frame", w: 316, x: 12, y: 190 },
 		{ fill: true, h: 14, type: "box", w: 196, x: 12, y: 190 },
 	],
 } satisfies Diagram;

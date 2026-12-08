@@ -1,314 +1,324 @@
 @layer ui {
-	.crayon-defs,
-	.crayon-sprite {
-		position: absolute;
-		width: 0;
-		height: 0;
-		overflow: hidden;
+	.section {
+		margin-top: 1.9rem;
 	}
 
-	/* Dash state lives on the <svg> and is inherited by paths, including those inside <use>. */
-	.crayon-mark {
-		max-width: none;
-		overflow: visible;
-		pointer-events: none;
-		stroke-dasharray: 1 2;
-		stroke-dashoffset: 0;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+	/* First-level heading: centered small caps with a Roman numeral, "I. PROJECTS". */
+	.section-title {
+		margin-bottom: 0.55rem;
+		font-variant-caps: small-caps;
+		letter-spacing: 0.05em;
+		text-align: center;
+		break-after: avoid;
 	}
 
-	/* Swap the filter only where the crayon one sits; filtering every nested group would stack the wobble. */
-	@media (prefers-reduced-motion: no-preference) {
-		.boil-on-hover:hover [filter],
-		:hover > .boil-on-hover [filter] {
-			filter: url(#crayon-boil);
+	/* Second-level heading: flush left italic with a letter, "A. Duck Detector". */
+	.subsection-title {
+		margin-block: 0.85rem 0.3rem;
+		font-style: italic;
+		break-after: avoid;
+	}
+
+	.columns {
+		column-gap: var(--gutter);
+	}
+
+	@media (min-width: 48rem) {
+		.columns {
+			columns: 2;
 		}
 	}
 
-	.nowrap {
-		white-space: nowrap;
+	/* Both columns start on the same line, so a heading that opens a block carries no space above it. */
+	.columns > :first-child {
+		margin-top: 0;
 	}
 
-	.marked {
-		position: relative;
-		display: inline-block;
-		white-space: nowrap;
-		isolation: isolate;
+	/* Justified copy hyphenates, but never leaves a two-letter stub such as "histo-ry," (the comma counts as a letter). */
+	.prose p,
+	.enum > li {
+		hyphens: auto;
+		hyphenate-limit-chars: 8 3 4;
+		text-align: justify;
 	}
 
-	.marked > .crayon-mark {
-		position: absolute;
-		z-index: -1;
-		color: var(--mark-color, var(--accent));
+	.prose p {
+		text-indent: 1em;
 	}
 
-	.marked--underline > .crayon-mark {
-		bottom: -0.12em;
-		left: -4%;
-		width: 108%;
-		height: auto;
+	/* The paper opens as a journal article does: a two-line initial, then the rest of the first word in small capitals. */
+	.prose .opening {
+		text-indent: 0;
 	}
 
-	.marked--circle > .crayon-mark {
-		top: -0.18em;
-		left: -0.32em;
-		width: calc(100% + 0.64em);
-		height: calc(100% + 0.36em);
+	.opening::first-letter {
+		float: left;
+		margin: 0.07em 0.07em 0 0;
+		font-size: 3.15em;
+		line-height: 0.74;
 	}
 
-	.marked--highlight > .crayon-mark {
-		top: 0.12em;
-		left: -0.12em;
-		width: calc(100% + 0.24em);
-		height: 0.95em;
-		color: light-dark(
-			color-mix(in srgb, var(--crayon-butter) 88%, transparent),
-			color-mix(in srgb, var(--crayon-marigold) 32%, transparent)
-		);
+	@supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
+		.opening::first-letter {
+			float: none;
+			margin: 0 0.07em 0 0;
+			font-size: inherit;
+			line-height: inherit;
+			-webkit-initial-letter: 2;
+			initial-letter: 2;
+		}
 	}
 
-	/* Proofreading insertion: the replacement is written above the struck word, the line itself stays put. */
-	.marked--strike {
-		white-space: nowrap;
+	.opening-word {
+		font-variant-caps: small-caps;
+		letter-spacing: 0.04em;
 	}
 
-	.marked-struck {
-		position: relative;
-		display: inline-block;
-		color: var(--ink-muted);
-	}
-
-	.marked-struck > .crayon-mark {
-		position: absolute;
-		top: 12%;
-		left: -6%;
-		width: 112%;
-		height: 80%;
+	/* Following a cross-reference marks where it landed, the way a PDF reader flashes the target. */
+	.figure-panel:target .panel-label,
+	.table-block:target .table-caption,
+	.project:target .subsection-title,
+	.references li:target .reference-number,
+	.footnotes li:target {
 		color: var(--accent);
 	}
 
-	.marked-insert {
-		position: absolute;
-		bottom: 72%;
-		left: 0.1em;
-		color: var(--accent-ink);
-		font-size: 0.66em;
-		font-style: normal;
-		line-height: 1;
-		text-decoration: none;
-		white-space: nowrap;
-		rotate: -5deg;
-		transform-origin: left bottom;
+	/* A phone column is too short a measure to justify without rivers; ragged lines can afford tidier endings. */
+	@media (max-width: 30rem) {
+		.prose p,
+		.enum > li {
+			text-align: start;
+			text-wrap: pretty;
+		}
 	}
 
-	.marked-caret {
-		position: absolute;
-		top: calc(100% + 0.05em);
-		left: 1.35em;
-		width: 0.7em;
-		height: auto;
-		color: var(--accent);
+	/* Run-in heading in the manner of "Theorem 1:", opening its own paragraph: "Rule 1 (Keep it local):". */
+	.run-in {
+		font-style: italic;
 	}
 
-	.sparkle {
-		display: block;
-		width: var(--sparkle-size);
-		height: var(--sparkle-size);
-		color: var(--sparkle-color);
-		rotate: var(--sparkle-rotate);
-		overflow: visible;
+	/* A numbered statement is short enough to stay whole; splitting it strands its citation at the top of a column. */
+	.statement {
+		break-inside: avoid;
 	}
 
-	.sticker {
-		filter: drop-shadow(0 2px 1px var(--sticker-shadow)) drop-shadow(0 22px 26px var(--sticker-shadow));
-	}
-
-	.stamp {
-		--stamp-wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.2 2.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		width: fit-content;
-		padding: 0.5rem 0.85rem 0.46rem;
-		border: 2px solid var(--stamp-color, currentColor);
-		border-radius: 7px;
-		outline: 1px solid var(--stamp-color, currentColor);
-		outline-offset: 3px;
-		color: var(--stamp-color, currentColor);
-		font-family: var(--font-mono);
+	/* A short rule, then the notes, as at the foot of a journal column. */
+	.footnotes {
+		margin-top: 0.9rem;
 		font-size: var(--step--2);
-		font-weight: 600;
-		letter-spacing: 0.24em;
-		line-height: 1;
-		text-transform: uppercase;
-		mask-image: var(--stamp-wear);
-		mask-size: 160px 160px;
-		rotate: var(--stamp-rotate, -7deg);
-		opacity: 0.9;
+		line-height: 1.35;
+		break-inside: avoid;
 	}
 
-	.stamp > span {
-		margin-right: -0.24em;
+	.footnotes::before {
+		display: block;
+		width: 5rem;
+		margin-bottom: 0.35rem;
+		border-top: 1px solid var(--rule);
+		content: "";
 	}
 
-	.stamp-icon {
-		font-size: 0.95rem;
-		stroke-width: 2;
+	.footnotes li {
+		text-indent: 1em;
 	}
 
-	.tape {
+	/* IEEE enumeration: "1)" hanging in the indent. */
+	.enum {
+		margin-block: 0.2rem;
+		counter-reset: enum;
+	}
+
+	.enum > li {
+		position: relative;
+		padding-left: 2.3em;
+		counter-increment: enum;
+		break-inside: avoid;
+	}
+
+	.enum > li::before {
 		position: absolute;
-		z-index: 2;
-		width: var(--tape-width, 5.5rem);
-		height: 1.6rem;
-		background:
-			repeating-linear-gradient(-45deg, transparent 0 7px, rgb(255 255 255 / 0.22) 7px 9px),
-			color-mix(in srgb, var(--tape-color, var(--crayon-butter)) 72%, transparent);
-		box-shadow: 0 1px 2px rgb(31 27 22 / 0.12);
-		clip-path: polygon(
-			3% 0,
-			97% 0,
-			100% 14%,
-			96% 28%,
-			100% 42%,
-			97% 57%,
-			100% 71%,
-			96% 86%,
-			99% 100%,
-			3% 100%,
-			0 86%,
-			4% 71%,
-			0 57%,
-			3% 42%,
-			0 28%,
-			4% 14%
-		);
-		rotate: var(--tape-rotate, -8deg);
+		left: 0;
+		width: 1.8em;
+		content: counter(enum) ")";
+		text-align: right;
+	}
+
+	.figure,
+	.table-block {
+		margin-block: 1.1rem 1.4rem;
+		break-inside: avoid;
+	}
+
+	.figure-panels {
+		display: grid;
+		gap: 1rem var(--gutter);
+		align-items: end;
+	}
+
+	@media (min-width: 48rem) {
+		.figure-panels {
+			grid-auto-columns: 1fr;
+			grid-auto-flow: column;
+		}
+	}
+
+	.figure-panel {
+		display: grid;
+		gap: 0.35rem;
+		justify-items: center;
+		scroll-margin-top: 1.25rem;
+	}
+
+	.figure-panel .diagram {
+		width: min(100%, 25rem);
+	}
+
+	.panel-label,
+	.caption,
+	.table-note {
+		font-size: var(--step--2);
+		line-height: 1.35;
+	}
+
+	.caption {
+		margin-top: 0.6rem;
+		text-align: center;
+		text-wrap: balance;
+	}
+
+	/* Table titles sit above the table: the number on its own line, the title in small caps. */
+	.table-caption {
+		margin-bottom: 0.45rem;
+		font-size: var(--step--2);
+		line-height: 1.35;
+		text-align: center;
+	}
+
+	.table-caption > span {
+		display: block;
+	}
+
+	.table-title {
+		font-variant-caps: small-caps;
+		letter-spacing: 0.05em;
+	}
+
+	/* Positioned, so that visually hidden text inside a wide table scrolls with it instead of widening the page. */
+	.table-scroll {
+		position: relative;
+		overflow-x: auto;
+	}
+
+	.table {
+		width: 100%;
+		border-block: 3px double var(--rule);
+		border-collapse: collapse;
+		font-size: var(--step--2);
+		line-height: 1.35;
+	}
+
+	.table :is(th, td) {
+		padding: 0.32rem 0.6rem;
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.table :is(th, td):first-child {
+		padding-left: 0.2rem;
+	}
+
+	.table :is(th, td):last-child {
+		padding-right: 0.2rem;
+	}
+
+	.table thead th {
+		border-bottom: 1px solid var(--rule);
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.table tbody th {
+		font-weight: 400;
+	}
+
+	.table .is-numeric {
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	.table-note {
+		margin-top: 0.4rem;
 	}
 
 	.diagram {
-		--diagram-halo: var(--paper-raised);
 		width: 100%;
 		height: auto;
 		overflow: visible;
-		color: color-mix(in srgb, var(--ink) 76%, transparent);
-		stroke-dasharray: 1 2;
-		stroke-dashoffset: 0;
+		color: var(--ink);
 	}
 
 	.diagram .is-accent {
-		color: var(--diagram-accent, var(--sheet-color, var(--accent)));
+		color: var(--accent);
+	}
+
+	.diagram-stroke,
+	.diagram-dashed {
+		fill: none;
+		stroke: currentColor;
 	}
 
 	.diagram-dashed {
-		stroke-dasharray: 5 4;
+		stroke-dasharray: 4 3;
 	}
 
+	.diagram-tint {
+		fill: currentColor;
+		fill-opacity: 0.1;
+	}
+
+	.diagram-muted {
+		fill: currentColor;
+		fill-opacity: 0.26;
+	}
+
+	.diagram-solid {
+		fill: currentColor;
+	}
+
+	/* Figure lettering is sans-serif, as in IEEE artwork; the halo keeps it legible where it crosses a line. */
 	.diagram-text {
 		fill: var(--ink);
+		font-family: var(--font-sans);
+		font-size: 11px;
 		paint-order: stroke fill;
-		stroke: var(--diagram-halo);
-		stroke-dasharray: none;
+		stroke: var(--paper);
 		stroke-linejoin: round;
-		stroke-width: 3.5px;
+		stroke-width: 2.5px;
 	}
 
 	.diagram-text--label {
-		font-family: var(--font-mono);
-		font-size: 13px;
-		font-weight: 500;
-		letter-spacing: 0.03em;
-		text-transform: uppercase;
+		font-size: 12px;
 	}
 
 	.diagram-text--sub,
-	.diagram-text--small,
-	.diagram-text--mono {
-		fill: var(--ink-muted);
-		font-size: 11.5px;
-	}
-
-	.diagram-text--sub {
-		font-family: var(--font-sans);
-	}
-
 	.diagram-text--small {
-		font-family: var(--font-mono);
-		letter-spacing: 0.08em;
+		fill: var(--ink-soft);
+		font-size: 10px;
 	}
 
 	.diagram-text--mono {
 		fill: var(--ink-soft);
 		font-family: var(--font-mono);
+		font-size: 9.5px;
+	}
+
+	.diagram-text--note {
+		font-family: var(--font-serif), "Times New Roman", Times, serif;
+		font-size: 13px;
+		font-style: italic;
 	}
 
 	.diagram-text.is-on-fill {
-		stroke-width: 5px;
-	}
-
-	.diagram-text--sub.is-on-fill {
-		fill: var(--ink-soft);
-	}
-
-	.diagram-text--hand {
-		fill: var(--sheet-ink, var(--accent-ink));
-		font-family: var(--font-hand);
-		font-size: 18px;
-		font-weight: 600;
-	}
-
-	.figure-caption {
-		margin-top: 0.55rem;
-		color: var(--ink-muted);
-		font-family: var(--font-mono);
-		font-size: var(--step--2);
-		letter-spacing: 0.1em;
-		line-height: 1.5;
-		text-transform: uppercase;
-	}
-
-	.section {
-		position: relative;
-		padding-block: var(--section-space);
-		border-top: 1px solid var(--line);
-	}
-
-	.section-head {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: end;
-		gap: 2rem;
-		margin-bottom: clamp(3rem, 2rem + 4vw, 5.5rem);
-	}
-
-	.section-head h2 {
-		max-width: 16ch;
-		margin-top: 1.4rem;
-		font-size: var(--step-3);
-		font-weight: 380;
-		letter-spacing: -0.035em;
-		line-height: 1;
-		text-box: trim-both cap alphabetic;
-	}
-
-	.section-head h2:has(.marked--strike) {
-		margin-top: 2.4rem;
-	}
-
-	.section-lead {
-		max-width: 36rem;
-		margin-top: 1.5rem;
-		color: var(--ink-muted);
-		font-size: var(--step-1);
-		line-height: 1.6;
-		text-wrap: pretty;
-	}
-
-	@media (max-width: 820px) {
-		.section-head {
-			grid-template-columns: 1fr;
-			align-items: start;
-		}
+		stroke: none;
 	}
 }

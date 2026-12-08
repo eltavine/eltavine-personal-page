@@ -1,0 +1,43 @@
+---
+import { profile } from "../../config/site.ts";
+import { formatDate } from "../../lib/format.ts";
+import { loadCatalog } from "../projects/catalog.ts";
+import "./references.css";
+
+// IEEE form for software kept online: Author, Title. (Year). Publisher. Accessed: date. [Online]. Available: URL
+const references = (await loadCatalog()).flatMap(({ citation, data, repo }) =>
+	citation && data.github
+		? [
+				{
+					accessed: repo && formatDate(repo.fetchedAt),
+					number: citation,
+					title: data.title,
+					url: `https://github.com/${data.github}`,
+					year: repo?.pushedAt && new Date(repo.pushedAt).getUTCFullYear(),
+				},
+			]
+		: [],
+);
+---
+
+{references.length > 0 && (
+	<section id="references" class="section" aria-labelledby="references-title">
+		<h2 class="section-title" id="references-title">
+			References
+		</h2>
+		<ol class="references columns">
+			{references.map((reference) => (
+				<li id={`ref-${reference.number}`}>
+					<span class="reference-number">[{reference.number}]</span>
+					<span>
+						{profile.name}, <cite>{reference.title}</cite>.{reference.year && ` (${reference.year}).`} GitHub.
+						{reference.accessed && ` Accessed: ${reference.accessed}.`} [Online]. Available:{" "}
+						<a href={reference.url} target="_blank" rel="noreferrer">
+							{reference.url}
+						</a>
+					</span>
+				</li>
+			))}
+		</ol>
+	</section>
+)}

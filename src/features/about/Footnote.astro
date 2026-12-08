@@ -1,0 +1,19 @@
+---
+import { getEntry } from "astro:content";
+
+interface Props {
+	id: string;
+}
+
+const { id } = Astro.props;
+const number = Object.keys((await getEntry("about", "about"))?.data.footnotes ?? {}).indexOf(id) + 1;
+if (number === 0) {
+	throw new Error(`Footnote "${id}" is not listed under footnotes in src/content/about/about.mdx`);
+}
+---
+
+<sup>
+	<a href={`#fn-${id}`} id={`fnref-${id}`} aria-label={`Footnote ${number}`}>
+		{number}
+	</a>
+</sup>

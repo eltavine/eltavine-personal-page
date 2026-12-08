@@ -1,144 +1,91 @@
 import { expect, test } from "@playwright/test";
+import { assembleEmail } from "../../src/lib/format.ts";
+import { contact } from "../../src/config/site.ts";
+
+const githubApi = /api\.github\.com/;
 
 test.beforeEach(async ({ page }) => {
-	await page.route(/api\.github\.com/, (route) => route.abort());
+	await page.route(githubApi, (route) => route.abort());
 });
 
-test.describe("without motion", () => {
-	test.use({ contextOptions: { reducedMotion: "reduce" } });
+test("the theme toggle flips the theme and remembers it", async ({ page }) => {
+	await page.goto("/");
+	const root = page.locator("html");
+	const toggle = page.locator("[data-theme-toggle]");
+	const before = await root.getAttribute("data-theme");
+	const after = before === "dark" ? "light" : "dark";
+	await expect(toggle).toHaveAccessibleName(`Switch to ${after} theme`);
+	await toggle.click();
+	await expect(root).toHaveAttribute("data-theme", after);
+	await expect(toggle).toHaveAccessibleName(`Switch to ${before} theme`);
+	await page.reload();
+	await expect(root).toHaveAttribute("data-theme", after);
+});
 
-	test("the lamp switch flips the theme and remembers it", async ({ page }) => {
-		await page.goto("/");
-		const before = await page.locator("html").getAttribute("data-theme");
-		await page.locator("[data-lamp-switch]").click();
-		const after = await page.locator("html").getAttribute("data-theme");
-		expect(after).not.toBe(before);
-		await expect(page.locator("[data-lamp-switch]")).toHaveAttribute(
-			"aria-pressed",
-			String(after === "dark"),
-		);
-		await page.reload();
-		await expect(page.locator("html")).toHaveAttribute("data-theme", after ?? "");
-	});
+test("the email stays out of the page until one press reveals it", async ({ page }) => {
+	const address = assembleEmail(contact.emailParts);
+	await page.goto("/");
+	const button = page.locator("[data-email-reveal]");
+	await expect(button).toBeVisible();
+	expect(await page.content()).not.toContain(address);
+	await button.focus();
+	await page.keyboard.press("Enter");
+	const link = page.locator(`email-reveal a[href="mailto:${address}"]`);
+	await expect(link).toHaveText(address);
+	await expect(link).toBeFocused();
+	await expect(button).toHaveCount(0);
+});
 
-	test("the email is revealed from the keyboard in two presses", async ({ page }) => {
-		await page.goto("/");
-		const button = page.locator("[data-email-reveal]");
-		await button.focus();
-		await page.keyboard.press("Enter");
-		await expect(button).toHaveAttribute("data-state", "primed");
-		await page.keyboard.press("Enter");
-		const link = page.locator('a.email-reveal[href^="mailto:"]');
-		await expect(link).toBeVisible();
-		await expect(link).toBeFocused();
-	});
+test("a working rule cites the figure panel that backs it", async ({ page }) => {
+	await page.goto("/");
+	const citation = page.locator('#about a[href^="#fig-"]').first();
+	const target = await citation.getAttribute("href");
+	expect(target).toMatch(/^#fig-\d+[ab]$/);
+	await citation.click();
+	await expect(page).toHaveURL(new RegExp(`${target}$`));
+	const panel = page.locator(target ?? "");
+	await expect(panel).toBeInViewport();
+	// The landing spot is marked the way a PDF reader flashes a link target: its label takes the link colour.
+	const linkColor = await citation.evaluate((link) => getComputedStyle(link).color);
+	await expect(panel.locator(".panel-label")).toHaveCSS("color", linkColor);
+});
 
-	test("the postcard turns over and keeps the hidden side inert and unpainted", async ({ page }) => {
-		await page.goto("/");
-		const scene = page.locator("[data-postcard]");
-		const turn = page.locator("[data-postcard-turn]");
-		const back = page.locator('[data-postcard-face="back"]');
-		const front = page.locator('[data-postcard-face="front"]');
-		await expect(turn).toBeVisible();
-		await turn.click();
-		await expect(scene).toHaveAttribute("data-face", "front");
-		expect(await back.evaluate((face) => (face as HTMLElement).inert)).toBe(true);
-		// WebKit ignores backface-visibility here, so the turned-away face must not be painted at all.
-		await expect(back).toHaveCSS("opacity", "0");
-		await expect(front).toHaveCSS("opacity", "1");
-		await turn.click();
-		await expect(scene).toHaveAttribute("data-face", "back");
-		expect(await front.evaluate((face) => (face as HTMLElement).inert)).toBe(true);
-		await expect(front).toHaveCSS("opacity", "0");
-		await expect(back).toHaveCSS("opacity", "1");
-	});
+test("a citation in Table I jumps to its reference", async ({ page }) => {
+	await page.goto("/");
+	await page.locator('.project-table a[href="#ref-1"]').click();
+	await expect(page).toHaveURL(/#ref-1$/);
+	const reference = page.locator("#ref-1");
+	await expect(reference).toBeInViewport();
+	await expect(reference.locator('a[href^="https://github.com/"]')).toBeVisible();
+});
 
-	test("the stack cross-reference highlights a project's tools", async ({ page }) => {
-		await page.goto("/");
-		const chip = page.locator('[data-stack-filter="duck-detector"]');
-		await chip.click();
-		await expect(chip).toHaveAttribute("aria-pressed", "true");
-		await expect(page.locator(".tile.is-match")).toHaveCount(3);
-		await expect(page.locator("[data-stack-status]")).toHaveText("3 tools highlighted for Duck Detector.");
-		await chip.click();
-		await expect(page.locator(".tile.is-match")).toHaveCount(0);
-	});
+test.describe("clipboard", () => {
+	test.skip(
+		({ browserName }) => browserName !== "chromium",
+		"only Chromium grants clipboard access to a test",
+	);
+	test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
-	test("a working rule links to the sketch that proves it", async ({ page }) => {
+	test("the fingerprint copies in one press", async ({ page }) => {
 		await page.goto("/");
-		await page.waitForFunction(() =>
-			Boolean(customElements.get("evidence-link") && customElements.get("mobile-fold")),
-		);
-		await page.locator(".rule-evidence").nth(2).click();
-		await expect(page).toHaveURL(/#sketch-pingora-panel$/);
-		await expect(page.locator("#sketch-pingora-panel")).toBeInViewport();
+		const button = page.locator("copy-button button");
+		await expect(button).toHaveAccessibleName("Copy fingerprint");
+		await button.click();
+		await expect(page.locator("[data-copy-status]")).toHaveText("Fingerprint copied to clipboard.");
+		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(contact.fingerprint);
 	});
 });
 
-test.describe("scratch card", () => {
-	test.skip(({ hasTouch }) => Boolean(hasTouch), "mouse scratching is exercised on desktop");
-	test.use({ contextOptions: { reducedMotion: "reduce" } });
-
-	test("scratching the wax reveals the email", async ({ page }) => {
-		await page.goto("/");
-		// The wax is painted only when the slot comes near the viewport, so scroll the visible container first.
-		await page.locator("scratch-reveal").scrollIntoViewIfNeeded();
-		const canvas = page.locator("[data-scratch-canvas]");
-		await expect(canvas).toBeVisible();
-		const box = await canvas.boundingBox();
-		if (!box) {
-			throw new Error("scratch canvas has no box");
-		}
-		await page.mouse.move(box.x + 2, box.y + box.height / 2);
-		await page.mouse.down();
-		for (let pass = 0; pass < 2; pass++) {
-			for (let step = 0; step <= 20; step++) {
-				const x = box.x + (step / 20) * box.width;
-				const y = box.y + (step % 2 === pass % 2 ? 4 : box.height - 4);
-				await page.mouse.move(x, y, { steps: 3 });
-			}
-		}
-		await page.mouse.up();
-		await expect(page.locator('a.email-reveal[href^="mailto:"]')).toBeVisible();
-	});
-});
-
-test.describe("lamp glow", () => {
-	test.skip(({ hasTouch }) => Boolean(hasTouch), "the glow follows a mouse");
-
-	test("stays centred on the pointer once the header blurs and slides away", async ({ page }) => {
-		await page.addInitScript(() => window.localStorage.setItem("eltavine-theme", "dark"));
-		await page.goto("/");
-		await page.mouse.move(600, 400);
-		await page.mouse.wheel(0, 1500);
-		await expect(page.locator("site-header")).toHaveAttribute("data-hidden", "true");
-		await page.mouse.move(640, 420);
-		await expect
-			.poll(() =>
-				page.locator("[data-lamp-glow]").evaluate((glow) => {
-					const rect = glow.getBoundingClientRect();
-					return [Math.round(rect.x + rect.width / 2), Math.round(rect.y + rect.height / 2)];
-				}),
-			)
-			.toEqual([640, 420]);
-	});
-});
-
-test.describe("live sketches", () => {
-	test.skip(({ viewport }) => (viewport?.width ?? 0) < 1080, "desktop-only motion checks");
-
-	test("the play button runs the pipeline scenario", async ({ page }) => {
-		await page.goto("/");
-		await expect(page.locator("html[data-motion='ready']")).toBeAttached({ timeout: 10_000 });
-		const sketch = page.locator("#sketch-pingora-panel");
-		await sketch.scrollIntoViewIfNeeded();
-		const play = sketch.locator("[data-sketch-play]");
-		await expect(play).toBeVisible();
-		await play.click();
-		await expect
-			.poll(() =>
-				sketch.locator(".sketch-packet").evaluate((packet) => Number(getComputedStyle(packet).opacity)),
-			)
-			.toBeGreaterThan(0);
-	});
+test("live numbers replace the build-time ones when the API answers", async ({ page }) => {
+	await page.route(githubApi, (route) =>
+		route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			json: { forks_count: 12, stargazers_count: 4321 },
+		}),
+	);
+	await page.goto("/");
+	const row = page.locator("tr[data-repo]").first();
+	await expect(row.locator("[data-stars]")).toHaveText("4,321", { timeout: 15_000 });
+	await expect(row.locator("[data-forks]")).toHaveText("12");
+	await expect(page.locator("[data-asof]")).toHaveText("today");
 });

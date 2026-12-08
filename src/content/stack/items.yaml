@@ -1,4 +1,3 @@
-# Monochrome icons only: tiles take their color from the crayon palette, never from brand colors.
 - { id: adb, label: ADB, icon: "lucide:terminal" }
 - { id: android, label: Android, icon: "simple-icons:android" }
 - { id: asm, label: ASM, icon: "lucide:binary" }

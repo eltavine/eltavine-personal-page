@@ -1,15 +1,12 @@
 order: 4
 title: yunheshiguang
-crayon: sage
 section: Tauri / Android / Device operations
 icon: lucide:smartphone
-doodle: fleet
-paper: tractor
-revision: A
-availability: internal
+availability: public
+github: yunheshiguang/yunheshiguang-droid
 sketch: yunheshiguang-droid-farm
 wireframe: fleet-console
-status: Internal development
+status: In progress / nightly builds
 summary: yunheshiguang is a modular Tauri workbench for managing and automating Android device fleets.
 emphasis: "It is shaped as a high-density Android operations desk: connect devices, see their live state, and send carefully bounded actions across a batch."
 notes:

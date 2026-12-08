@@ -23,6 +23,9 @@ importers:
       '@fontsource/fraunces':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/stix-two-text':
+        specifier: 5.3.0
+        version: 5.3.0
       '@iconify-json/lucide':
         specifier: 1.2.137
         version: 1.2.137
@@ -577,6 +580,9 @@ packages:
 
   '@fontsource/fraunces@5.3.0':
     resolution: {integrity: sha512-LEHTOBiZufQzAvnAe2rZ8ZknbDS28Q9kzwb0L+gZJEmjLGr8hhZ/5NuHXwDuHBWhVXYoiGGXmrb0H6Ko/RrHTg==}
+
+  '@fontsource/stix-two-text@5.3.0':
+    resolution: {integrity: sha512-/eVTBPvodwIlsUTImyGjNVG4wqi2SDi6nV0WmE0+ScfbCegC8zMkm6BER8dy8f900xgP1RkNx0HxjbixT/ISOg==}
 
   '@iconify-json/lucide@1.2.137':
     resolution: {integrity: sha512-uKz1+tFbv1RFX/mJQNksdnyKJijNfRGSNnxfiyKtr+dLNfA3ERph+IgpXClKGOlV/5GsZwLv2jgJXQ/bjF/JAg==}
@@ -2693,6 +2699,8 @@ snapshots:
   '@fontsource/caveat@5.3.0': {}
 
   '@fontsource/fraunces@5.3.0': {}
+
+  '@fontsource/stix-two-text@5.3.0': {}
 
   '@iconify-json/lucide@1.2.137':
     dependencies:

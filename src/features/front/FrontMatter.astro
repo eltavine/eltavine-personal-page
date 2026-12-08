@@ -1,0 +1,30 @@
+---
+import { contact, profile } from "../../config/site.ts";
+import "./front.css";
+
+// Index terms are listed alphabetically, as the journal style asks.
+const indexTerms = [...profile.knowsAbout, ...profile.principles]
+	.sort((a, b) => a.localeCompare(b, "en"))
+	.join(", ");
+---
+
+<header class="front">
+	<h1 class="paper-title">{profile.headline}</h1>
+	<div class="byline">
+		<p class="author-name">{profile.name}</p>
+		<p class="author-role">{profile.role}</p>
+		<p>
+			<a href={contact.githubUrl} target="_blank" rel="noreferrer">
+				{contact.githubLabel}
+			</a>
+		</p>
+	</div>
+	<div class="abstract">
+		<p>
+			<em>Abstract</em>—{profile.lead} {profile.summary}
+		</p>
+		<p>
+			<em>Index Terms</em>—{indexTerms}.
+		</p>
+	</div>
+</header>
